@@ -1,2 +1,0 @@
-# -darna-mall-admin
-Admin
