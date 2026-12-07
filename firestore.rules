@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.status == "active";
+    }
+    function isConversationParticipant() {
+      return signedIn() &&
+        (resource.data.customerUid == request.auth.uid ||
+         resource.data.sellerUid == request.auth.uid);
+    }
+
+    // Admin roles are provisioned out-of-band with Firebase Admin SDK.
+    // No browser session can create, promote, or modify an admin record.
+    match /admins/{adminUid} {
+      allow get: if signedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow read: if (signedIn() && request.auth.uid == userId) || isAdmin();
+      allow create, update, delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /stores/{storeId} {
+      allow read: if resource.data.published == true ||
+        (signedIn() && storeId == request.auth.uid) || isAdmin();
+      allow create: if signedIn() && storeId == request.auth.uid &&
+        request.resource.data.ownerUid == request.auth.uid;
+      allow update: if signedIn() && storeId == request.auth.uid &&
+        request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if signedIn() && storeId == request.auth.uid;
+      match /ratings/{userId} {
+        allow read: if true || isAdmin();
+        allow create, update: if signedIn() && request.auth.uid == userId &&
+          request.resource.data.keys().hasOnly(['stars','updatedAt']) &&
+          request.resource.data.stars is int &&
+          request.resource.data.stars >= 1 && request.resource.data.stars <= 5;
+        allow delete: if signedIn() && request.auth.uid == userId;
+      }
+      match /products/{productId} {
+        allow read: if (signedIn() && storeId == request.auth.uid) ||
+          get(/databases/$(database)/documents/stores/$(storeId)).data.published == true || isAdmin();
+        allow create, update, delete: if signedIn() && storeId == request.auth.uid;
+      }
+    }
+
+    match /orders/{orderId} {
+      allow create: if signedIn() &&
+        request.resource.data.customerUid == request.auth.uid &&
+        request.resource.data.storeId is string &&
+        request.resource.data.sellerUid == request.resource.data.storeId &&
+        get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.published == true;
+      allow read: if signedIn() &&
+        (resource.data.customerUid == request.auth.uid ||
+         resource.data.sellerUid == request.auth.uid || isAdmin());
+      allow update: if signedIn() &&
+        resource.data.sellerUid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) &&
+        request.resource.data.status in ['confirmed','rejected','preparing','ready','completed'];
+      allow delete: if false;
+    }
+
+    match /conversations/{conversationId} {
+      allow create: if signedIn() &&
+        request.resource.data.customerUid != request.resource.data.sellerUid &&
+        (request.resource.data.customerUid == request.auth.uid ||
+         request.resource.data.sellerUid == request.auth.uid) &&
+        request.resource.data.storeId == request.resource.data.sellerUid;
+      allow read: if isConversationParticipant() || isAdmin();
+      allow update: if isConversationParticipant() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage','updatedAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        allow read: if signedIn() &&
+          (get(/databases/$(database)/documents/conversations/$(conversationId)).data.customerUid == request.auth.uid ||
+           get(/databases/$(database)/documents/conversations/$(conversationId)).data.sellerUid == request.auth.uid || isAdmin());
+        allow create: if signedIn() &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 4000 &&
+          (get(/databases/$(database)/documents/conversations/$(conversationId)).data.customerUid == request.auth.uid ||
+           get(/databases/$(database)/documents/conversations/$(conversationId)).data.sellerUid == request.auth.uid);
+        allow update, delete: if false;
+      }
+    }
+  }
+}
