@@ -3,3 +3,5 @@
 
 /* À LA UNE moderation */
 .featured-admin-list{display:grid;gap:14px}.featured-admin-card{padding:16px;border:1px solid var(--line,#dfe5e1);border-radius:14px;background:var(--panel,#fff)}.featured-admin-main{display:flex;align-items:center;gap:14px}.featured-admin-main img{width:104px;height:104px;object-fit:cover;border-radius:10px;background:#eef2ef}.featured-admin-main div{display:grid;gap:5px}.featured-admin-main p,.featured-admin-main small{margin:0;color:var(--muted,#68756f)}.featured-admin-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.featured-admin-actions button{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:700}.approve-featured{background:#0b5b43;color:#fff}.reject-featured{background:#f3e8e6;color:#8b3029}.featured-admin-actions button:disabled{opacity:.5;cursor:wait}
+
+.featured-duration{border:1px solid var(--line,#dfe5e1);border-radius:9px;padding:9px 12px;background:var(--panel,#fff);color:inherit;min-width:100px}
