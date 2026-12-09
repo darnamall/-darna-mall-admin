@@ -31,3 +31,18 @@
 /* Compact image sizing across admin tables and moderation cards */
 #dataTable .product-thumb{width:34px;height:34px;max-width:34px;max-height:34px;border-radius:6px;object-fit:cover}
 .featured-admin-main img{width:52px;height:52px;min-width:52px;max-width:52px;max-height:52px;border-radius:7px;object-fit:cover}
+
+/* Live social media counters */
+.social-counters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.social-counter{min-width:0;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 12px 35px #123c1a08}
+.social-counter-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;min-width:0}
+.social-counter-head>div{display:grid;gap:4px;min-width:0}
+.social-counter-head strong{font-size:15px;color:#243b30}
+.social-counter-head small{font-size:11px;color:#839188}
+.social-counter-head a{margin-left:auto;color:var(--g2);font-size:11px;text-decoration:none;white-space:nowrap}
+.social-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:#edf5f0;color:var(--g);font-size:23px;font-weight:800}
+.instagram-counter .social-icon{background:#f8edf4;color:#b34b7c}
+.social-counter iframe{display:block;width:100%;height:112px;border:0;border-radius:9px;background:transparent}
+.social-note{margin-top:14px;color:#87938b;font-size:11px;line-height:1.6}
+@media(max-width:760px){.social-counters{grid-template-columns:1fr}.social-counter{padding:15px}.social-counter iframe{height:105px}}
+[dir=rtl] .social-counter-head a{margin-left:0;margin-right:auto}
