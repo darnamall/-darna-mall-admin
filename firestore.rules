@@ -108,7 +108,7 @@ service cloud.firestore {
     // Active administrators can read the complete product collection group.
     // This recursive rule is required for collectionGroup(db, "products") queries.
     match /{path=**}/products/{productId} {
-      allow get, list: if isAdmin();
+      allow get, list: if isAdmin() || hasStaffPermission('products');
     }
     match /users/{userId} {
       allow read: if (signedIn() && request.auth.uid == userId) || isAdmin() || hasStaffPermission('clients');
@@ -121,7 +121,7 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /stores/{storeId} {
-      allow read: if resource.data.published == true || (signedIn() && storeId == request.auth.uid) || isAdmin() || hasStaffPermission('stores') || hasStaffPermission('clients');
+      allow read: if resource.data.published == true || (signedIn() && storeId == request.auth.uid) || isAdmin() || hasStaffPermission('stores') || hasStaffPermission('clients') || hasStaffPermission('products');
       allow create: if signedIn() && storeId == request.auth.uid && validStore(request.resource.data, request.auth.uid)
         && request.resource.data.createdAt is timestamp;
       allow update: if signedIn() && storeId == request.auth.uid && validStore(request.resource.data, request.auth.uid);
