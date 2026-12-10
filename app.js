@@ -1,9 +1,9 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,collection,collectionGroup,getCountFromServer,getDocs,addDoc,query,orderBy,updateDoc,serverTimestamp,Timestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,collection,collectionGroup,getCountFromServer,getDocs,addDoc,query,orderBy,updateDoc,serverTimestamp,Timestamp,onSnapshot}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyDIHgC-_8-nVOqekm_fiJ2oAgFlZVWhXM0",authDomain:"darna-mall-216.firebaseapp.com",projectId:"darna-mall-216",storageBucket:"darna-mall-216.firebasestorage.app",messagingSenderId:"1097719045754",appId:"1:1097719045754:web:8ea04cb5154f149743e5c3"};
 const app=initializeApp(cfg,"darnaMallAdmin"),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});await setPersistence(auth,browserLocalPersistence);try{await getRedirectResult(auth)}catch(e){console.error("Google redirect result:",e);}
-const $=s=>document.querySelector(s);let lang="fr",admin=null,active="dashboard",cache={};
+const $=s=>document.querySelector(s);let lang="fr",admin=null,active="dashboard",cache={},supportUnsubs=[];
 const names={dashboard:["Tableau de bord","لوحة التحكم"],clients:["Clients","الزبائن"],stores:["Vendeurs & Boutiques","البائعون والمتاجر"],products:["Produits","المنتجات"],orders:["Commandes","الطلبات"],featured:["À LA UNE","في الواجهة"],reports:["Signalements","البلاغات"],support:["Support & Messages","الدعم والرسائل"],content:["Contenu du Mall","محتوى المول"],ads:["Publicités","الإعلانات"],social:["Réseaux sociaux","وسائل التواصل"],analytics:["Rapports & Statistiques","التقارير والإحصائيات"],team:["Équipe & Permissions","الفريق والصلاحيات"],activity:["Journal d’activité","سجل النشاط"],settings:["Paramètres","الإعدادات"]};
 const tr=(a,b)=>lang==="fr"?a:b,esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function date(v){if(!v)return"—";const d=v.toDate?v.toDate():v.seconds?new Date(v.seconds*1000):new Date(v);return isNaN(d)? "—":d.toLocaleDateString(lang==="fr"?"fr-FR":"ar-TN")}
@@ -60,6 +60,7 @@ async function renderFeaturedRequests(){
 }
 
 async function renderSupport(selectedId=null){
+ supportUnsubs.forEach(unsub=>unsub());supportUnsubs=[];
  const snap=await getDocs(query(collection(db,"supportTickets"),orderBy("createdAt","desc")));
  const tickets=snap.docs.map(d=>({id:d.id,...d.data()}));
  if(active!=="support")return;
@@ -75,6 +76,33 @@ async function renderSupport(selectedId=null){
   conversation='<div class="support-admin-conversation"><div class="support-admin-ticket-head"><div><small>#'+esc(selected.id)+'</small><h2>'+esc(selected.summary||tr("Demande de support","طلب دعم"))+'</h2><p>'+tr("Catégorie","التصنيف")+': '+esc(selected.category||"other")+' · '+tr("Priorité","الأولوية")+': '+esc(priorityLabel(selected.priority))+'</p></div><select id="supportTicketStatus" aria-label="'+tr("Statut","الحالة")+'"><option value="open" '+(selected.status==="open"?"selected":"")+'>'+statusLabel("open")+'</option><option value="in_progress" '+(selected.status==="in_progress"?"selected":"")+'>'+statusLabel("in_progress")+'</option><option value="waiting_user" '+(selected.status==="waiting_user"?"selected":"")+'>'+statusLabel("waiting_user")+'</option><option value="resolved" '+(selected.status==="resolved"?"selected":"")+'>'+statusLabel("resolved")+'</option><option value="closed" '+(selected.status==="closed"?"selected":"")+'>'+statusLabel("closed")+'</option></select></div><div class="support-ai-control '+(humanMode?"human":"ai")+'"><span>'+(humanMode?tr("Intervention humaine active · DARNA AI en pause","الإدارة تتولى المحادثة · DARNA AI متوقف"):tr("DARNA AI actif","DARNA AI يعمل"))+'</span><button type="button" id="toggleSupportAI">'+(humanMode?tr("Terminer l’intervention · Réactiver DARNA AI","إنهاء التدخل · إعادة تفعيل DARNA AI"):tr("Prendre la conversation · Mettre DARNA AI en pause","تولّي المحادثة · إيقاف DARNA AI"))+'</button></div><div class="support-admin-messages">'+(messages.map(m=>'<article class="support-admin-message '+(m.senderRole==="admin"?"admin":"")+'"><small>'+esc(m.senderRole==="admin"?(m.senderName||"DARNA MALL Support"):m.senderRole==="assistant"?"DARNA AI":tr("Utilisateur","المستخدم"))+' · '+esc(date(m.createdAt))+'</small><p>'+esc(m.text)+'</p></article>').join("")||'<p class="empty">'+tr("Aucun message.","لا توجد رسائل.")+'</p>')+'</div><form id="supportAdminReply" class="support-admin-reply"><textarea name="reply" rows="3" maxlength="1800" required placeholder="'+tr("Écrire une réponse à l’utilisateur…","اكتب رداً للمستخدم…")+'"></textarea><button type="submit">'+tr("Envoyer la réponse","إرسال الرد")+'</button></form></div>';
  }
  $("#content").innerHTML='<div class="heading"><h1>'+tr("Support & Messages","الدعم والرسائل")+'</h1><p>'+tr("Tickets créés avec le consentement de l’utilisateur · DARNA AI","تذاكر أُنشئت بموافقة المستخدم · DARNA AI")+'</p></div><div class="support-admin-layout"><section class="support-admin-list"><div class="support-admin-list-head"><strong>'+tickets.length+' '+tr("ticket(s)","تذكرة")+'</strong><button id="refreshSupport">'+tr("Actualiser","تحديث")+'</button></div>'+(list||'<p class="empty">'+tr("Aucun ticket pour le moment.","لا توجد تذاكر حالياً.")+'</p>')+'</section><section class="support-admin-detail">'+conversation+'</section></div>';
+
+ // Live updates for ticket list, messages and AI takeover state.
+ supportUnsubs.push(onSnapshot(query(collection(db,"supportTickets"),orderBy("createdAt","desc")),liveSnap=>{
+  if(active!=="support")return;
+  const liveTickets=liveSnap.docs.map(d=>({id:d.id,...d.data()})),listEl=document.querySelector(".support-admin-list");
+  if(!listEl)return;
+  const rowsHTML=liveTickets.map(t=>'<button type="button" class="support-ticket-row '+(selected&&selected.id===t.id?"active":"")+'" data-ticket-id="'+esc(t.id)+'"><span class="support-ticket-top"><strong>'+esc(t.summary||tr("Demande de support","طلب دعم"))+'</strong><small>'+esc(date(t.createdAt))+'</small></span><span class="support-ticket-meta"><span>'+esc(t.category||"other")+'</span><b>'+esc(statusLabel(t.status))+'</b><i>'+esc(priorityLabel(t.priority))+'</i></span><small>#'+esc(t.id)+'</small></button>').join("");
+  listEl.innerHTML='<div class="support-admin-list-head"><strong>'+liveTickets.length+' '+tr("ticket(s)","تذكرة")+'</strong><button id="refreshSupport">'+tr("Actualiser","تحديث")+'</button></div>'+(rowsHTML||'<p class="empty">'+tr("Aucun ticket pour le moment.","لا توجد تذاكر حالياً.")+'</p>');
+  listEl.querySelector("#refreshSupport").onclick=()=>renderSupport(selected?.id||null);
+  listEl.querySelectorAll("[data-ticket-id]").forEach(b=>b.onclick=()=>renderSupport(b.dataset.ticketId));
+ }));
+ if(selected){
+  const chatId=selected.chatId||selected.uid;
+  supportUnsubs.push(onSnapshot(query(collection(db,"supportChats",chatId,"messages"),orderBy("createdAt","asc")),liveMessages=>{
+   if(active!=="support")return;
+   const box=document.querySelector(".support-admin-messages");if(!box)return;
+   box.innerHTML=liveMessages.docs.map(d=>{const m=d.data();return '<article class="support-admin-message '+(m.senderRole==="admin"?"admin":"")+'"><small>'+esc(m.senderRole==="admin"?(m.senderName||"DARNA MALL Support"):m.senderRole==="assistant"?"DARNA AI":tr("Utilisateur","المستخدم"))+' · '+esc(date(m.createdAt))+'</small><p>'+esc(m.text)+'</p></article>'}).join("")||'<p class="empty">'+tr("Aucun message.","لا توجد رسائل.")+'</p>';
+   box.scrollTop=box.scrollHeight;
+  }));
+  supportUnsubs.push(onSnapshot(doc(db,"supportChats",chatId),liveChat=>{
+   if(active!=="support"||!liveChat.exists())return;
+   const human=liveChat.data().aiMode==="human",control=document.querySelector(".support-ai-control"),toggle=document.querySelector("#toggleSupportAI");
+   if(control)control.className="support-ai-control "+(human?"human":"ai");
+   if(control)control.querySelector("span").textContent=human?tr("Intervention humaine active · DARNA AI en pause","الإدارة تتولى المحادثة · DARNA AI متوقف"):tr("DARNA AI actif","DARNA AI يعمل");
+   if(toggle)toggle.textContent=human?tr("Terminer l’intervention · Réactiver DARNA AI","إنهاء التدخل · إعادة تفعيل DARNA AI"):tr("Prendre la conversation · Mettre DARNA AI en pause","تولّي المحادثة · إيقاف DARNA AI");
+  }));
+ }
  $("#refreshSupport").onclick=()=>renderSupport(selected?.id||null);
  document.querySelectorAll("[data-ticket-id]").forEach(b=>b.onclick=()=>renderSupport(b.dataset.ticketId));
  if(selected){
