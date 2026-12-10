@@ -16,13 +16,14 @@ service cloud.firestore {
         && permission in get(/databases/$(database)/documents/staff/$(request.auth.token.email)).data.permissions;
     }
     function validStore(data, uid) {
-      return data.keys().hasOnly(['store','owner','category','city','description','published','approved','ownerUid','createdAt','updatedAt'])
+      return data.keys().hasOnly(['store','owner','category','city','description','imageUrl','published','approved','ownerUid','createdAt','updatedAt'])
         && data.ownerUid == uid
         && data.store is string && data.store.size() > 0 && data.store.size() <= 50
         && data.owner is string && data.owner.size() <= 60
         && data.category in ['food','craft','fashion','local','services']
         && data.city is string && data.city.size() <= 50
         && data.description is string && data.description.size() <= 240
+        && (!data.keys().hasAny(['imageUrl']) || (data.imageUrl is string && (data.imageUrl == '' || data.imageUrl.matches('https://res[.]cloudinary[.]com/.*'))))
         && data.published is bool
         && data.approved is bool
         && data.updatedAt is timestamp;
@@ -121,7 +122,10 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /stores/{storeId} {
-      allow read: if resource.data.published == true || (signedIn() && storeId == request.auth.uid) || isAdmin() || hasStaffPermission('stores') || hasStaffPermission('clients') || hasStaffPermission('products');
+      // Owners must be able to GET their own store document even before it exists, so first-time store creation can proceed.
+      allow get: if (signedIn() && storeId == request.auth.uid) || isAdmin() || resource.data.published == true;
+      // Public store discovery is limited to published stores.
+      allow list: if isAdmin() || resource.data.published == true;
       allow create: if signedIn() && storeId == request.auth.uid && validStore(request.resource.data, request.auth.uid)
         && request.resource.data.createdAt is timestamp;
       allow update: if signedIn() && storeId == request.auth.uid && validStore(request.resource.data, request.auth.uid);
@@ -140,7 +144,7 @@ service cloud.firestore {
       }
       match /products/{productId} {
         allow read: if (signedIn() && storeId == request.auth.uid)
-          || get(/databases/$(database)/documents/stores/$(storeId)).data.published == true || isAdmin() || hasStaffPermission('products');
+          || get(/databases/$(database)/documents/stores/$(storeId)).data.published == true || isAdmin();
         allow create: if signedIn() && storeId == request.auth.uid && validProduct(request.resource.data)
           && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
         allow update: if signedIn() && storeId == request.auth.uid && validProduct(request.resource.data);
@@ -173,7 +177,7 @@ service cloud.firestore {
         && request.resource.data.decidedAt is timestamp
         && request.resource.data.decidedBy == request.auth.uid
         && request.resource.data.updatedAt is timestamp;
-      allow delete: if false;
+      allow delete: if isAdmin() || (signedIn() && resource.data.sellerUid == request.auth.uid && resource.data.storeId == request.auth.uid);
     }
     match /orders/{orderId} {
       allow create: if signedIn() && request.resource.data.storeId != request.auth.uid
@@ -198,8 +202,21 @@ service cloud.firestore {
         && request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 120
         && request.resource.data.updatedAt is timestamp
         && conversationExists(request.resource.data.storeId);
-      allow read: if isConversationParticipant(conversationId) || isAdmin();
-      allow update: if isConversationParticipant()
+      // A customer must be allowed to check whether their deterministic conversation
+      // document exists before creating it. Existing conversations remain participant-only.
+      allow get: if signedIn() && (
+        (!exists(/databases/$(database)/documents/conversations/$(conversationId))
+          && conversationId.matches('.*_' + request.auth.uid))
+        || resource.data.customerUid == request.auth.uid
+        || resource.data.sellerUid == request.auth.uid
+        || isAdmin()
+      );
+      allow list: if signedIn() && (
+        resource.data.customerUid == request.auth.uid
+        || resource.data.sellerUid == request.auth.uid
+        || isAdmin()
+      );
+      allow update: if isConversationParticipant(conversationId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage','updatedAt'])
         && request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 120
         && request.resource.data.updatedAt is timestamp;
@@ -228,6 +245,70 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp;
       allow read: if isAdmin() || hasStaffPermission('reports');
       allow update, delete: if false;
+    }
+    // DARNA AI support conversations: private to the customer and active administrators.
+    match /supportChats/{userUid} {
+      allow read: if signedIn() && (request.auth.uid == userUid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == userUid
+        && request.resource.data.keys().hasOnly(['uid','userRole','status','aiMode','lastMessage','createdAt','updatedAt'])
+        && request.resource.data.uid == userUid
+        && request.resource.data.userRole in ['customer','seller']
+        && request.resource.data.status == 'active'
+        && request.resource.data.aiMode == 'ai'
+        && request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 120
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if (isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','lastMessage','updatedAt','aiMode'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['aiMode']) || request.resource.data.aiMode in ['ai','human']))
+        || (signedIn() && request.auth.uid == userUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','lastMessage','updatedAt','aiMode'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['aiMode']) || (!resource.data.keys().hasAny(['aiMode']) && request.resource.data.aiMode == 'ai'))
+          && request.resource.data.status in ['active','awaiting_admin','in_progress','waiting_user']
+          && request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 120
+          && request.resource.data.updatedAt is timestamp);
+      allow delete: if false;
+      match /messages/{messageId} {
+        allow read: if signedIn() && (request.auth.uid == userUid || isAdmin());
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['senderUid','senderRole','senderName','text','createdAt','escalationRequested','category','summary','priority'])
+          && request.resource.data.senderUid is string
+          && request.resource.data.senderRole in ['user','assistant','admin']
+          && request.resource.data.senderName is string && request.resource.data.senderName.size() <= 80
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1800
+          && request.resource.data.createdAt is timestamp
+          && ((request.auth.uid == userUid && request.resource.data.senderRole == 'user' && request.resource.data.senderUid == request.auth.uid)
+            || (request.auth.uid == userUid && request.resource.data.senderRole == 'assistant' && request.resource.data.senderUid == 'darna-ai'
+              && (!get(/databases/$(database)/documents/supportChats/$(userUid)).data.keys().hasAny(['aiMode']) || get(/databases/$(database)/documents/supportChats/$(userUid)).data.aiMode != 'human'))
+            || (isAdmin() && request.resource.data.senderRole == 'admin' && request.resource.data.senderUid == request.auth.uid))
+          && (!request.resource.data.keys().hasAny(['escalationRequested']) || request.resource.data.escalationRequested is bool)
+          && (!request.resource.data.keys().hasAny(['category']) || (request.resource.data.category is string && request.resource.data.category.size() <= 40))
+          && (!request.resource.data.keys().hasAny(['summary']) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 240))
+          && (!request.resource.data.keys().hasAny(['priority']) || request.resource.data.priority in ['low','normal','high']);
+        allow update, delete: if false;
+      }
+    }
+    match /supportTickets/{ticketId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','chatId','userRole','category','summary','priority','status','consent','consentAt','createdAt','updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.chatId == request.auth.uid
+        && request.resource.data.userRole in ['customer','seller']
+        && request.resource.data.category is string && request.resource.data.category.size() <= 40
+        && request.resource.data.summary is string && request.resource.data.summary.size() > 0 && request.resource.data.summary.size() <= 240
+        && request.resource.data.priority in ['low','normal','high']
+        && request.resource.data.status == 'open'
+        && request.resource.data.consent == true
+        && request.resource.data.consentAt is timestamp
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && exists(/databases/$(database)/documents/supportChats/$(request.auth.uid));
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','assignedTo','adminNote','updatedAt','resolvedAt'])
+        && request.resource.data.status in ['open','in_progress','waiting_user','resolved','closed']
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
     }
   }
 }
