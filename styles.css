@@ -133,3 +133,19 @@ header strong{font-weight:800}
 [dir=rtl] #nav button:hover{transform:translateX(-2px)}
 [dir=rtl] .sidebar-account,[dir=rtl] .top-profile{direction:rtl}
 [dir=rtl] #logout{direction:rtl}
+
+
+/* Independent scrolling: sidebar navigation and main page */
+#app{height:100vh;height:100dvh;min-height:0;overflow:hidden;align-items:stretch}
+#sidebar{position:relative;top:auto;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+#nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+main{height:100vh;height:100dvh;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+main>footer{flex:0 0 auto}
+@media(min-width:701px){
+  #sidebar{position:relative;align-self:stretch}
+  main{min-height:0}
+}
+@media(max-width:700px){
+  #sidebar{position:fixed;top:0;bottom:0;height:100vh;height:100dvh;z-index:10}
+  main{width:100%;height:100vh;height:100dvh}
+}
