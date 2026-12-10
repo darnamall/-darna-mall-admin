@@ -92,3 +92,44 @@
 
 /* Recruitment review */
 .recruit-list{display:grid;gap:16px}.recruit-card{padding:22px}.recruit-card-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.recruit-card-head h2{margin:0;font-size:1.15rem}.recruit-card-head p,.recruit-details{color:var(--muted)}.recruit-details{display:grid;gap:9px;margin-top:16px;overflow-wrap:anywhere}.recruit-details p{margin:0;white-space:pre-wrap}.recruit-details a{color:var(--green)}.recruit-permissions{margin-top:20px;padding-top:18px;border-top:1px solid var(--line);display:grid;gap:12px}.recruit-permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.recruit-permission{display:flex;align-items:center;gap:8px;font-size:.9rem}.recruit-permission input{accent-color:var(--green)}.recruit-accept,.recruit-reject{border:0;border-radius:10px;padding:11px 16px;cursor:pointer;font:inherit;font-weight:700}.recruit-accept{background:#155b42;color:white}.recruit-reject{background:#f6e8e7;color:#922e2e}.recruit-status{margin-top:18px;font-weight:700}
+
+
+/* DARNA MALL ADMIN — refined professional shell */
+:root{--g:#073f33;--g2:#0d654d;--gold:#d5b66d;--bg:#f3f7f4;--line:#e4ebe6;--ink:#20372c}
+body{background:var(--bg);color:var(--ink)}
+#sidebar{width:276px;padding:22px 15px 15px;background:linear-gradient(180deg,#073f33 0%,#052d26 100%);box-shadow:12px 0 34px #082f2410}
+#sidebar .brand{padding:4px 10px 20px;gap:12px}
+#sidebar .brand img{width:48px;height:48px;border-radius:14px;box-shadow:0 5px 18px #0002}
+#sidebar .brand b{font-size:16px;letter-spacing:1.7px}
+#sidebar .brand small{font-size:9px;letter-spacing:3px}
+#nav{padding-top:12px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+#nav label{padding:20px 12px 9px;font-size:9px;letter-spacing:1.4px;color:#a9c9bb}
+#nav button{min-height:42px;padding:10px 12px;border-radius:10px;color:#d9e9e1;font-size:12px;transition:background .18s ease,color .18s ease,transform .18s ease}
+#nav button:hover{background:#ffffff12;transform:translateX(2px)}
+#nav button.active{background:linear-gradient(90deg,#ffffff20,#ffffff0b);color:#fff;border-left:3px solid var(--gold);font-weight:700}
+.sidebar-account{display:flex;align-items:center;gap:11px;padding:14px 10px;margin:12px 2px 8px;border:1px solid #ffffff22;border-radius:14px;background:#ffffff0d;min-width:0}
+.account-avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#d9bd79,#a88642);color:#173b2d;font-weight:800;overflow:hidden}
+.account-avatar img{width:100%;height:100%;object-fit:cover}
+.account-avatar img[hidden]{display:none}
+.account-info{display:grid;gap:4px;min-width:0}
+.account-info strong{font-size:12px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-info small{font-size:10px;color:#b8cec3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-info span{font-size:8px;letter-spacing:1px;color:#dfc889;font-weight:800}
+#logout{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:45px;margin-top:4px;padding:11px 13px;border:1px solid #e4a5a044;border-radius:11px;background:#a83d351a;color:#ffd4ce;font-size:12px;font-weight:700;transition:.18s}
+#logout:hover{background:#b9473d;color:white;border-color:#d66c62}
+.logout-icon{font-size:17px}
+header{height:76px;padding:0 30px;box-shadow:0 3px 16px #193b2806}
+header>div:nth-child(2){font-weight:600;color:#809087}
+header strong{font-weight:800}
+.top-profile{display:flex;align-items:center;gap:9px;font-size:12px;color:#30483a}
+.top-profile img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid #e5eee8}
+.top-profile img:not([src]){display:none}
+#lang{padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;font-weight:700}
+.stat,.panel,.placeholder{border-radius:16px;box-shadow:0 8px 28px #163c2408}
+.heading h1{letter-spacing:-.5px}
+@media(min-width:701px){#sidebar{position:sticky;top:0;height:100vh}}
+@media(max-width:700px){#sidebar{width:min(300px,86vw);padding:18px 13px 14px}header{height:64px;padding:0 13px}.top-profile{gap:6px}.top-profile img{width:29px;height:29px}#adminName{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sidebar-account{margin-top:10px}}
+[dir=rtl] #nav button.active{border-left:0;border-right:3px solid var(--gold)}
+[dir=rtl] #nav button:hover{transform:translateX(-2px)}
+[dir=rtl] .sidebar-account,[dir=rtl] .top-profile{direction:rtl}
+[dir=rtl] #logout{direction:rtl}
