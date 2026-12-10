@@ -310,5 +310,23 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
       allow delete: if false;
     }
+    match /adCampaigns/{itemId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+    match /mallContent/{itemId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+    match /adminActivity/{itemId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.action is string
+        && request.resource.data.action.size() <= 80;
+      allow update, delete: if false;
+    }
+    match /adminSettings/{settingId} {
+      allow read, create, update: if isAdmin();
+      allow delete: if false;
+    }
   }
 }
