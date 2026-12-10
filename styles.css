@@ -80,3 +80,12 @@
 [dir=rtl] .support-admin-message.admin{align-self:flex-end}
 @media(max-width:900px){.support-admin-layout{grid-template-columns:1fr}.support-admin-messages{max-height:42vh}}
 @media(max-width:520px){.support-admin-list,.support-admin-detail{padding:11px}.support-admin-ticket-head{flex-direction:column}.support-admin-ticket-head select{max-width:none;width:100%}}
+
+
+/* Human handover controls for DARNA AI support */
+.support-ai-control{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin:12px 0;border:1px solid var(--line);border-radius:10px;background:#f4f7f4;font-size:12px}
+.support-ai-control.human{background:#fff6e8;border-color:#ead6ad;color:#76521a}
+.support-ai-control.ai{background:#edf6f0;color:#176044}
+.support-ai-control button{border:0;border-radius:8px;padding:10px 13px;background:var(--g2);color:#fff;font-weight:700;cursor:pointer}
+.support-ai-control button:disabled{opacity:.55;cursor:wait}
+@media(max-width:600px){.support-ai-control{align-items:stretch;flex-direction:column}.support-ai-control button{width:100%}}
