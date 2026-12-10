@@ -59,7 +59,7 @@ return '<div class="table-wrap"><table><thead><tr>'+cols[page].map(c=>'<th>'+c[0
 async function renderRecruitment(){
  const snap=await getDocs(query(collection(db,"recruitmentApplications"),orderBy("createdAt","desc")));
  const rows=snap.docs.map(d=>({id:d.id,...d.data()}));if(active!=="recruitment")return;
- const modules=["clients","stores","products","orders","reports","content","ads","social","analytics"];
+ const modules=["clients","stores","products","orders","featured","reports"];
  const labels={clients:["Clients","الزبائن"],stores:["Boutiques","المتاجر"],products:["Produits","المنتجات"],orders:["Commandes","الطلبات"],featured:["À LA UNE","في الواجهة"],reports:["Signalements","البلاغات"],support:["Support","الدعم"],content:["Contenu","المحتوى"],ads:["Publicités","الإعلانات"],social:["Réseaux sociaux","التواصل"],analytics:["Statistiques","الإحصائيات"]};
  const status=o=>({new:tr("Nouveau","جديد"),accepted:tr("Accepté","مقبول"),rejected:tr("Refusé","مرفوض")}[o]||o||"—");
  const cards=rows.map(o=>{const controls=modules.map(p=>'<label class="recruit-permission"><input type="checkbox" value="'+p+'" data-perm-for="'+esc(o.id)+'"> '+tr(labels[p][0],labels[p][1])+'</label>').join("");
