@@ -59,8 +59,8 @@ return '<div class="table-wrap"><table><thead><tr>'+cols[page].map(c=>'<th>'+c[0
 async function renderRecruitment(){
  const snap=await getDocs(query(collection(db,"recruitmentApplications"),orderBy("createdAt","desc")));
  const rows=snap.docs.map(d=>({id:d.id,...d.data()}));if(active!=="recruitment")return;
- const modules=["clients","stores","products","orders","featured","reports"];
- const labels={clients:["Clients","الزبائن"],stores:["Boutiques","المتاجر"],products:["Produits","المنتجات"],orders:["Commandes","الطلبات"],featured:["À LA UNE","في الواجهة"],reports:["Signalements","البلاغات"],support:["Support","الدعم"],content:["Contenu","المحتوى"],ads:["Publicités","الإعلانات"],social:["Réseaux sociaux","التواصل"],analytics:["Statistiques","الإحصائيات"]};
+ const modules=["clients","stores","products","orders","featured","monthlyAwards","reports","support","agents","boardroom","festivals","live","content","ads","social","analytics","activity","settings"];
+ const labels={clients:["Clients","الزبائن"],stores:["Boutiques","المتاجر"],products:["Produits","المنتجات"],orders:["Commandes","الطلبات"],featured:["À LA UNE","في الواجهة"],reports:["Signalements","البلاغات"],support:["Support","الدعم"],content:["Contenu","المحتوى"],ads:["Publicités","الإعلانات"],social:["Réseaux sociaux","التواصل"],analytics:["Statistiques","الإحصائيات"],monthlyAwards:["Meilleure boutique de la semaine","أفضل متجر في الأسبوع"],agents:["Agents IA","وكلاء الذكاء الاصطناعي"],boardroom:["DARNA BOARDROOM","غرفة اجتماعات دارنا"],festivals:["Fêtes & occasions","الأعياد والمناسبات"],live:["DARNA LIVE","دارنا لايف"],activity:["Journal d’activité","سجل النشاط"],settings:["Paramètres","الإعدادات"]};
  const status=o=>({new:tr("Nouveau","جديد"),accepted:tr("Accepté","مقبول"),rejected:tr("Refusé","مرفوض")}[o]||o||"—");
  const cards=rows.map(o=>{const controls=modules.map(p=>'<label class="recruit-permission"><input type="checkbox" value="'+p+'" data-perm-for="'+esc(o.id)+'"> '+tr(labels[p][0],labels[p][1])+'</label>').join("");
  const actions=o.status==="new"?'<div class="recruit-permissions"><strong>'+tr("Accès à accorder","الصلاحيات التي ستُمنح")+'</strong><div class="recruit-permission-grid">'+controls+'</div><small>'+tr("Connexion Google avec exactement cette adresse e-mail.","الدخول عبر Google بنفس عنوان البريد الإلكتروني تمامًا.")+'</small><button class="recruit-accept" data-accept="'+esc(o.id)+'">'+tr("Accepter et activer l’accès","قبول وتفعيل الدخول")+'</button><button class="recruit-reject" data-reject="'+esc(o.id)+'">'+tr("Refuser la candidature","رفض الترشح")+'</button></div>':'<p class="recruit-status">'+status(o.status)+'</p>';
@@ -192,7 +192,7 @@ async function renderSupport(selectedId=null){
 async function logAdmin(action,details={}){
  try{await addDoc(collection(db,"adminActivity"),{action,details,actorUid:auth.currentUser?.uid||"",actorEmail:auth.currentUser?.email||"",actorName:auth.currentUser?.displayName||"DARNA MALL",createdAt:serverTimestamp()})}catch(e){console.warn("Activity log unavailable",e)}
 }
-const modulesForTeam=["clients","stores","products","orders","featured","reports","support","content","ads","social","analytics","recruitment","team","activity","settings"];
+const modulesForTeam=["clients","stores","products","orders","featured","monthlyAwards","reports","support","agents","boardroom","festivals","live","content","ads","social","analytics","recruitment","team","activity","settings"];
 async function renderAds(){
  const snap=await getDocs(query(collection(db,"adCampaigns"),orderBy("createdAt","desc")));
  const rows=snap.docs.map(d=>({id:d.id,...d.data()}));if(active!=="ads")return;
