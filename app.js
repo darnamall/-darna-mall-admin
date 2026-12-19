@@ -1,6 +1,6 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,collection,collectionGroup,getCountFromServer,getDocs,addDoc,deleteDoc,query,orderBy,updateDoc,setDoc,writeBatch,serverTimestamp,Timestamp,onSnapshot}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,collection,collectionGroup,getCountFromServer,getDocs,addDoc,deleteDoc,query,where,orderBy,updateDoc,setDoc,writeBatch,serverTimestamp,Timestamp,onSnapshot}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyDIHgC-_8-nVOqekm_fiJ2oAgFlZVWhXM0",authDomain:"darna-mall-216.firebaseapp.com",projectId:"darna-mall-216",storageBucket:"darna-mall-216.firebasestorage.app",messagingSenderId:"1097719045754",appId:"1:1097719045754:web:8ea04cb5154f149743e5c3"};
 const app=initializeApp(cfg,"darnaMallAdmin"),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});await setPersistence(auth,browserLocalPersistence);try{await getRedirectResult(auth)}catch(e){console.error("Google redirect result:",e);}
 const $=s=>document.querySelector(s);let lang="fr",admin=null,active="dashboard",cache={},supportUnsubs=[],isStaff=false;
@@ -282,7 +282,7 @@ async function renderLiveControlCenter(){
   const host=$("#liveSessionsList");if(!host)return;
   host.innerHTML='<p class="empty">'+tr("Actualisation…","جارٍ التحديث…")+'</p>';
   try{
-   const [sessions,stores]=await Promise.all([getDocs(collection(db,"liveSessions")),getDocs(collection(db,"stores"))]);
+   const [sessions,stores]=await Promise.all([getDocs(collection(db,"liveSessions")),getDocs(query(collection(db,"stores"),where("published","==",true)))]);
    if(active!=="live")return;
    const storeMap=new Map(stores.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
    const all=sessions.docs.map(d=>({id:d.id,...d.data(),store:storeMap.get(d.id)||{}}));
