@@ -151,6 +151,29 @@ service cloud.firestore {
         allow delete: if signedIn() && storeId == request.auth.uid;
       }
     }
+    match /monthlyAwards/{awardId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['awardMonth','storeId','storeName','storeCity','storeImageUrl','productIds','status','startsAt','expiresAt','createdAt','updatedAt','decidedBy'])
+        && request.resource.data.awardMonth is string
+        && request.resource.data.storeId is string && request.resource.data.storeId.size() > 0
+        && request.resource.data.storeName is string && request.resource.data.storeName.size() > 0 && request.resource.data.storeName.size() <= 70
+        && request.resource.data.storeCity is string && request.resource.data.storeCity.size() <= 50
+        && request.resource.data.storeImageUrl is string
+        && request.resource.data.productIds is list && request.resource.data.productIds.size() >= 1 && request.resource.data.productIds.size() <= 8
+        && request.resource.data.status == 'active'
+        && request.resource.data.startsAt is timestamp && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.resource.data.startsAt
+        && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp
+        && request.resource.data.decidedBy == request.auth.uid
+        && exists(/databases/$(database)/documents/stores/$(request.resource.data.storeId))
+        && get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.published == true;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+        && request.resource.data.status == 'archived'
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
     match /featured/{requestId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['sellerUid','storeId','storeName','storeCity','productId','productName','price','discountPrice','imageUrl','category','status','createdAt','updatedAt'])
