@@ -282,7 +282,12 @@ async function renderLiveControlCenter(){
   const host=$("#liveSessionsList");if(!host)return;
   host.innerHTML='<p class="empty">'+tr("Actualisation…","جارٍ التحديث…")+'</p>';
   try{
-   const [sessions,stores]=await Promise.all([getDocs(collection(db,"liveSessions")),getDocs(query(collection(db,"stores"),where("published","==",true)))]);
+   let sessions;
+   try{sessions=await getDocs(collection(db,"liveSessions"))}
+   catch(e){e.liveReadStage="liveSessions";throw e}
+   let stores;
+   try{stores=await getDocs(query(collection(db,"stores"),where("published","==",true)))}
+   catch(e){e.liveReadStage="published stores";throw e}
    if(active!=="live")return;
    const storeMap=new Map(stores.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
    const all=sessions.docs.map(d=>({id:d.id,...d.data(),store:storeMap.get(d.id)||{}}));
@@ -290,7 +295,7 @@ async function renderLiveControlCenter(){
    const viewers=running.reduce((n,x)=>n+Number(x.liveStats?.peakViewers||0),0);
    $("#liveMetrics").innerHTML='<article><small>'+tr("BOUTIQUES EN DIRECT","متاجر تبث الآن")+'</small><strong>'+running.length+'</strong></article><article><small>'+tr("SESSIONS ACTIVES","جلسات نشطة")+'</small><strong>'+running.length+'</strong></article><article><small>'+tr("PIC DE SPECTATEURS","ذروة المشاهدين")+'</small><strong>'+viewers.toLocaleString()+'</strong></article>';
    host.innerHTML=running.length?running.map(x=>'<article class="live-session-card"><div class="live-session-avatar">'+(x.store.imageUrl?'<img src="'+esc(x.store.imageUrl)+'" alt="">':'DM')+'</div><div class="live-session-info"><b>'+esc(x.store.store||x.store.storeName||x.store.name||x.id)+'</b><small>'+tr("Démarré le","بدأ في")+' '+date(x.liveStartedAt)+'</small><span>'+tr("المشاهدون:","Spectateurs :")+' '+Number(x.liveStats?.peakViewers||0)+'</span></div><span class="live-now-chip"><i></i> LIVE</span></article>').join(""):'<div class="live-empty-admin"><span>◉</span><b>'+tr("Aucun direct en cours","لا توجد بثوث مباشرة الآن")+'</b><small>'+tr("Les nouvelles sessions apparaîtront ici automatiquement après actualisation.","ستظهر جلسات البث الجديدة هنا عند تحديث البيانات.")+'</small></div>';
-  }catch(e){console.error("Live monitor:",e);host.innerHTML='<div class="live-empty-admin"><span>!</span><b>'+tr("Lecture des sessions indisponible","تعذرت قراءة جلسات البث")+'</b><small>'+tr("Vérifiez les règles Firestore pour autoriser les administrateurs actifs à lire liveSessions et stores.","تحقق من قواعد Firestore للسماح للمشرفين النشطين بقراءة liveSessions و stores.")+'</small></div>'}
+  }catch(e){console.error("Live monitor:",e);const stage=e.liveReadStage||"lecture inconnue";const code=e.code||"firebase/unknown";host.innerHTML='<div class="live-empty-admin"><span>!</span><b>'+tr("Lecture refusée par Firebase","Firebase رفض القراءة")+'</b><small>'+esc(stage)+' · '+esc(code)+' — '+tr("Vérifiez uniquement la permission de lecture de cette collection.","تحقق من صلاحية القراءة لهذه المجموعة فقط.")+'</small></div>'}
  };
  $("#refreshLive").onclick=load;await load();
 }
