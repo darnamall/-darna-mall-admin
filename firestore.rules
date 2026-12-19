@@ -154,13 +154,15 @@ service cloud.firestore {
     match /monthlyAwards/{awardId} {
       allow read: if isAdmin();
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['awardWeek','storeId','storeName','storeCity','storeImageUrl','productIds','status','startsAt','expiresAt','createdAt','updatedAt','decidedBy'])
+        && request.resource.data.keys().hasOnly(['awardWeek','storeId','storeName','storeCity','storeImageUrl','productIds','candidateStoreIds','ceremonyEnabled','status','startsAt','expiresAt','createdAt','updatedAt','decidedBy'])
         && request.resource.data.awardWeek is string
         && request.resource.data.storeId is string && request.resource.data.storeId.size() > 0
         && request.resource.data.storeName is string && request.resource.data.storeName.size() > 0 && request.resource.data.storeName.size() <= 70
         && request.resource.data.storeCity is string && request.resource.data.storeCity.size() <= 50
         && request.resource.data.storeImageUrl is string
         && request.resource.data.productIds is list && request.resource.data.productIds.size() >= 1 && request.resource.data.productIds.size() <= 8
+        && (!request.resource.data.keys().hasAny(['candidateStoreIds']) || (request.resource.data.candidateStoreIds is list && request.resource.data.candidateStoreIds.size() >= 1 && request.resource.data.candidateStoreIds.size() <= 12 && request.resource.data.candidateStoreIds.hasAll([request.resource.data.storeId])))
+        && (!request.resource.data.keys().hasAny(['ceremonyEnabled']) || request.resource.data.ceremonyEnabled is bool)
         && request.resource.data.status == 'active'
         && request.resource.data.startsAt is timestamp && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt > request.resource.data.startsAt
