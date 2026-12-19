@@ -154,8 +154,8 @@ service cloud.firestore {
     match /monthlyAwards/{awardId} {
       allow read: if isAdmin();
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['awardMonth','storeId','storeName','storeCity','storeImageUrl','productIds','status','startsAt','expiresAt','createdAt','updatedAt','decidedBy'])
-        && request.resource.data.awardMonth is string
+        && request.resource.data.keys().hasOnly(['awardWeek','storeId','storeName','storeCity','storeImageUrl','productIds','status','startsAt','expiresAt','createdAt','updatedAt','decidedBy'])
+        && request.resource.data.awardWeek is string
         && request.resource.data.storeId is string && request.resource.data.storeId.size() > 0
         && request.resource.data.storeName is string && request.resource.data.storeName.size() > 0 && request.resource.data.storeName.size() <= 70
         && request.resource.data.storeCity is string && request.resource.data.storeCity.size() <= 50
