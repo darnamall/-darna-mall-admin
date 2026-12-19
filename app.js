@@ -189,7 +189,7 @@ async function renderSupport(selectedId=null){
  }
 }
 
-async function logAdmin(action,details={}){
+async async function logAdmin(action,details={}){
  try{await addDoc(collection(db,"adminActivity"),{action,details,actorUid:auth.currentUser?.uid||"",actorEmail:auth.currentUser?.email||"",actorName:auth.currentUser?.displayName||"DARNA MALL",createdAt:serverTimestamp()})}catch(e){console.warn("Activity log unavailable",e)}
 }
 const modulesForTeam=["clients","stores","products","orders","featured","monthlyAwards","reports","support","agents","boardroom","festivals","live","content","ads","social","analytics","recruitment","team","activity","settings"];
