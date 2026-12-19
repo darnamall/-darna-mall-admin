@@ -73,7 +73,7 @@ async function renderRecruitment(){
 }
 async function renderAwardStats(week,stores){
  const host=$("#awardStats");if(!host)return;host.innerHTML='<p class="empty">'+tr("Calcul des indicateurs…","جارٍ حساب المؤشرات…")+'</p>';
- const m=String(week||"").match(/^(\\d{4})-W(\\d{2})$/);if(!m)return;
+ const m=String(week||"").match(/^(\d{4})-W(\d{2})$/);if(!m)return;
  const y=Number(m[1]),w=Number(m[2]),jan4=new Date(Date.UTC(y,0,4)),mon=new Date(jan4);mon.setUTCDate(jan4.getUTCDate()-((jan4.getUTCDay()+6)%7)+(w-1)*7);const sun=new Date(mon);sun.setUTCDate(mon.getUTCDate()+7);const from=mon.getTime(),to=sun.getTime();
  const ms=v=>{if(!v)return 0;if(typeof v.toMillis==="function")return v.toMillis();if(typeof v.seconds==="number")return v.seconds*1000;const n=new Date(v).getTime();return Number.isFinite(n)?n:0};
  try{
