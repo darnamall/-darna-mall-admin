@@ -322,48 +322,58 @@ if(page==="social"){
  return
 }
 if(page==="dashboard"){try{
- const [clients,stores,products,orders,featured,reports]=await Promise.all([readRows("clients"),readRows("stores"),readRows("products"),readRows("orders"),getDocs(collection(db,"featured")),readRows("reports")]);
+ const allowed=p=>!isStaff||(Array.isArray(admin.permissions)&&admin.permissions.includes(p));
+ const [usersSnap,stores,productSnap,orders,featured,reports]=await Promise.all([
+  allowed("clients")?getDocs(collection(db,"users")):Promise.resolve(null),
+  allowed("stores")?readRows("stores"):Promise.resolve(null),
+  allowed("products")?getDocs(collectionGroup(db,"products")):Promise.resolve(null),
+  allowed("orders")?readRows("orders"):Promise.resolve(null),
+  allowed("featured")?getDocs(collection(db,"featured")):Promise.resolve(null),
+  allowed("reports")?readRows("reports"):Promise.resolve(null)
+ ]);
  if(active!==page)return;
- const pendingOrders=orders.filter(o=>o.status==="pending").length;
- const publishedStores=stores.filter(o=>o.published===true).length;
- const pendingStores=stores.filter(o=>o.published!==true||o.approved===false).length;
- const availableProducts=products.filter(o=>o.available!==false&&o.status!=="unavailable"&&o.status!=="disabled").length;
- const activeFeatured=featured.docs.map(d=>d.data()).filter(o=>o.status==="approved"&&o.expiresAt?.toMillis?.()>Date.now()).length;
- const completedOrders=orders.filter(o=>o.status==="completed");
- const completedValue=completedOrders.reduce((n,o)=>n+Number(o.total||o.totalAmount||o.amount||0),0);
- const pendingReports=reports.filter(o=>["pending","new","open"].includes(String(o.status||"").toLowerCase())).length;
+ const clients=usersSnap?usersSnap.size:null;
+ const productRowsData=productSnap?productSnap.docs.map(d=>({id:d.id,...d.data()})):null;
+ const pendingOrders=orders?orders.filter(o=>o.status==="pending").length:null;
+ const publishedStores=stores?stores.filter(o=>o.published===true).length:null;
+ const pendingStores=stores?stores.filter(o=>o.published!==true||o.approved===false).length:null;
+ const availableProducts=productRowsData?productRowsData.filter(o=>o.available!==false&&o.status!=="unavailable"&&o.status!=="disabled").length:null;
+ const activeFeatured=featured?featured.docs.map(d=>d.data()).filter(o=>o.status==="approved"&&o.expiresAt?.toMillis?.()>Date.now()).length:null;
+ const completedOrders=orders?orders.filter(o=>o.status==="completed"):null;
+ const completedValue=completedOrders?completedOrders.reduce((n,o)=>n+Number(o.total||o.totalAmount||o.amount||0),0):null;
+ const pendingReports=reports?reports.filter(o=>["pending","new","open"].includes(String(o.status||"").toLowerCase())).length:null;
  const stats=[
-  [tr("Clients","الزبائن"),clients.length,"♙","client"],
-  [tr("Boutiques","المتاجر"),stores.length,"▤","store"],
+  [tr("Clients","الزبائن"),clients,"♙","client"],
+  [tr("Boutiques","المتاجر"),stores?.length??null,"▤","store"],
   [tr("Boutiques publiées","متاجر منشورة"),publishedStores,"✓","published"],
   [tr("À valider","بانتظار المراجعة"),pendingStores,"◷","pending"],
-  [tr("Produits","المنتجات"),products.length,"◇","product"],
+  [tr("Produits","المنتجات"),productRowsData?.length??null,"◇","product"],
   [tr("Produits disponibles","منتجات متوفرة"),availableProducts,"●","available"],
-  [tr("Commandes","الطلبات"),orders.length,"▣","order"],
+  [tr("Commandes","الطلبات"),orders?.length??null,"▣","order"],
   [tr("Commandes en attente","طلبات تنتظر التأكيد"),pendingOrders,"◷","pending"],
-  [tr("Commandes terminées","طلبات مكتملة"),completedOrders.length,"✓","completed"],
-  [tr("Valeur des commandes terminées (TND)","قيمة الطلبات المكتملة (د.ت)"),completedValue.toFixed(3),"◈","revenue"],
+  [tr("Commandes terminées","طلبات مكتملة"),completedOrders?.length??null,"✓","completed"],
+  [tr("Valeur des commandes terminées (TND)","قيمة الطلبات المكتملة (د.ت)"),completedValue===null?null:completedValue.toFixed(3),"◈","revenue"],
   [tr("Signalements à traiter","بلاغات تحتاج متابعة"),pendingReports,"!","reports"],
   [tr("À LA UNE actifs","عناصر الواجهة النشطة"),activeFeatured,"✦","featured"]
  ];
- const recentOrders=orders.slice(0,5),recentProducts=products.slice(0,5);
+ const recentOrders=orders?orders.slice(0,5):[],recentProducts=productRowsData?productRowsData.slice(0,5):[];
  const orderRows=recentOrders.map(o=>'<tr><td><b class="table-id">#'+esc(o.id.slice(0,8))+'</b></td><td>'+esc(val(o,["customerName","customerUid"]))+'</td><td>'+esc(val(o,["storeName","sellerUid"]))+'</td><td><b>'+esc(val(o,["total","totalAmount","amount"]))+' TND</b></td><td><span class="status-chip '+(o.status==="pending"?"pending":"")+'">'+esc(val(o,["status"]))+'</span></td><td>'+date(o.createdAt)+'</td></tr>').join("");
- const productRows=recentProducts.map(o=>'<tr><td>'+(o.imageUrl||o.image?'<img class="product-thumb" src="'+esc(o.imageUrl||o.image)+'" alt="">':'—')+'</td><td><b>'+esc(val(o,["name","title","productName"]))+'</b></td><td>'+esc(val(o,["storeName","storeId"]))+'</td><td>'+esc(val(o,["price","unitPrice"]))+' TND</td><td>'+date(o.createdAt)+'</td></tr>').join("");
+ const productTableRows=recentProducts.map(o=>'<tr><td>'+(o.imageUrl||o.image?'<img class="product-thumb" src="'+esc(o.imageUrl||o.image)+'" alt="">':'—')+'</td><td><b>'+esc(val(o,["name","title","productName"]))+'</b></td><td>'+esc(val(o,["storeName","storeId"]))+'</td><td>'+esc(val(o,["price","unitPrice"]))+' TND</td><td>'+date(o.createdAt)+'</td></tr>').join("");
  const today=new Date().toLocaleDateString(lang==="fr"?"fr-FR":"ar-TN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  const quickLinks=[
   ["orders",tr("Commandes","الطلبات"),"▣"],["stores",tr("المتاجر","المتاجر"),"▤"],["products",tr("المنتجات","المنتجات"),"◇"],["clients",tr("الزبائن","الزبائن"),"♙"],["reports",tr("البلاغات","البلاغات"),"!"],["support",tr("الدعم","الدعم"),"✉"],["analytics",tr("التقارير","التقارير"),"▥"],["team",tr("الموظفون","الموظفون"),"♧"],["settings",tr("الإعدادات","الإعدادات"),"⚙"]
- ].filter(x=>!isStaff||(Array.isArray(admin.permissions)&&admin.permissions.includes(x[0])));
- $( "#content").innerHTML=
+ ].filter(x=>allowed(x[0]));
+ $("#content").innerHTML=
  '<section class="exec-hero"><div class="exec-hero-copy"><span class="exec-eyebrow"><i></i>'+tr("CENTRE DE PILOTAGE · ADMINISTRATION","مركز القيادة · الإدارة")+'</span><h1>'+tr("Bienvenue dans","مرحباً بك في")+' <em>DARNA MALL</em></h1><p>'+tr("Toute votre activité, une seule vision. Pilotez le Mall avec clarté et précision.","كل نشاط دارنا مول أمامك في لوحة واحدة. راقب وأدر أعمالك بوضوح ودقة.")+'</p><div class="exec-hero-meta"><span>✦ '+tr("Vue exécutive","نظرة تنفيذية")+'</span><span>◷ '+today+'</span></div></div><div class="exec-hero-mark"><div class="exec-orbit orbit-one"></div><div class="exec-orbit orbit-two"></div><div class="exec-monogram">DM<span>✦</span></div><small>DARNA MALL</small></div><div class="exec-hero-glow"></div></section>'+
- '<div class="toolbar"><span>'+tr("Vue actualisée depuis Firebase","عرض محدث من Firebase")+'</span><button id="refreshDashboard" type="button">'+tr("Actualiser toutes les données","تحديث كل البيانات")+' ↻</button></div>'+
+ '<div class="toolbar"><span>'+tr("Vue actualisée depuis Firebase · Les données non autorisées sont masquées","عرض محدث من Firebase · البيانات غير المصرح بها مخفية")+'</span><button id="refreshDashboard" type="button">'+tr("Actualiser toutes les données","تحديث كل البيانات")+' ↻</button></div>'+
  '<div class="exec-section-head"><div><span>'+tr("INDICATEURS CLÉS","المؤشرات الرئيسية")+'</span><h2>'+tr("Vue d’ensemble","نظرة عامة")+'</h2></div><small><i class="live-dot"></i> '+tr("Données Firebase","بيانات Firebase")+'</small></div>'+
- '<div class="stats stats-detailed exec-stats">'+stats.map((x,i)=>'<article class="stat exec-stat exec-stat-'+x[3]+'"><div class="exec-stat-top"><span class="exec-stat-icon">'+x[2]+'</span><small>'+tr("INDICATEUR","مؤشر")+' '+String(i+1).padStart(2,"0")+'</small></div><label>'+x[0]+'</label><strong>'+Number(x[1]).toLocaleString(lang==="fr"?"fr-FR":"ar-TN")+'</strong><div class="exec-stat-foot"><span>'+tr("Valeur actuelle","القيمة الحالية")+'</span><b>↗</b></div></article>').join("")+'</div>'+
+ '<div class="stats stats-detailed exec-stats">'+stats.map((x,i)=>'<article class="stat exec-stat exec-stat-'+x[3]+'"><div class="exec-stat-top"><span class="exec-stat-icon">'+x[2]+'</span><small>'+tr("INDICATEUR","مؤشر")+' '+String(i+1).padStart(2,"0")+'</small></div><label>'+x[0]+'</label><strong>'+(x[1]===null?"—":Number(x[1]).toLocaleString(lang==="fr"?"fr-FR":"ar-TN"))+'</strong><div class="exec-stat-foot"><span>'+(x[1]===null?tr("Accès non attribué","لا توجد صلاحية"):tr("Valeur actuelle","القيمة الحالية"))+'</span><b>↗</b></div></article>').join("")+'</div>'+
  '<div class="exec-section-head exec-section-spaced"><div><span>'+tr("ACCÈS RAPIDE","وصول سريع")+'</span><h2>'+tr("Gestion du Mall","إدارة المول")+'</h2></div></div>'+
  '<section class="panel exec-panel"><div class="quick-actions">'+quickLinks.map(x=>'<button type="button" class="quick-action" data-go="'+x[0]+'"><span>'+x[2]+'</span><b>'+x[1]+'</b><i>↗</i></button>').join("")+'</div></section>'+
  '<div class="exec-section-head exec-section-spaced"><div><span>'+tr("ACTIVITÉ DU MALL","نشاط المول")+'</span><h2>'+tr("Le quotidien de DARNA","يوميات دارنا")+'</h2></div></div>'+
- '<div class="exec-content-grid"><section class="panel exec-panel"><div class="panel-heading"><div><span class="panel-kicker">'+tr("SUIVI COMMERCIAL","متابعة المبيعات")+'</span><h3>'+tr("Dernières commandes","أحدث الطلبات")+'</h3></div><button data-go="orders">'+tr("Tout voir","عرض الكل")+' ↗</button></div>'+(recentOrders.length?'<div class="table-wrap"><table><thead><tr><th>'+tr("RÉF.","الرقم")+'</th><th>'+tr("CLIENT","الزبون")+'</th><th>'+tr("BOUTIQUE","المتجر")+'</th><th>'+tr("TOTAL","المجموع")+'</th><th>'+tr("ÉTAT","الحالة")+'</th><th>'+tr("DATE","التاريخ")+'</th></tr></thead><tbody>'+orderRows+'</tbody></table></div>':'<p class="empty">'+tr("Aucune commande enregistrée.","لا توجد طلبات مسجلة.")+'</p>')+'</section>'+
- '<section class="panel exec-panel"><div class="panel-heading"><div><span class="panel-kicker">'+tr("CATALOGUE","الكتالوج")+'</span><h3>'+tr("Produits récents","أحدث المنتجات")+'</h3></div><button data-go="products">'+tr("Catalogue complet","الكتالوج الكامل")+' ↗</button></div>'+(recentProducts.length?'<div class="table-wrap"><table><thead><tr><th></th><th>'+tr("PRODUIT","المنتج")+'</th><th>'+tr("BOUTIQUE","المتجر")+'</th><th>'+tr("PRIX","السعر")+'</th><th>'+tr("DATE","التاريخ")+'</th></tr></thead><tbody>'+productRows+'</tbody></table></div>':'<p class="empty">'+tr("Aucun produit enregistré.","لا توجد منتجات مسجلة.")+'</p>')+'</section></div>'+
- '<section class="live-teaser"><div class="live-teaser-symbol"><span>◉</span></div><div class="live-teaser-copy"><span>'+tr("EXPÉRIENCE EN DIRECT","تجربة البث المباشر")+'</span><h3>DARNA LIVE CONTROL CENTER</h3><p>'+tr("Surveillez les sessions, les spectateurs, les interactions et les alertes depuis un espace dédié.","راقب البثوث والمشاهدين والتفاعلات والتنبيهات من مركز مخصص.")+'</p></div><button data-go="live">'+tr("Ouvrir le centre LIVE","فتح مركز البث")+' <b>↗</b></button></section>'+
+ '<div class="exec-content-grid"><section class="panel exec-panel"><div class="panel-heading"><div><span class="panel-kicker">'+tr("SUIVI COMMERCIAL","متابعة المبيعات")+'</span><h3>'+tr("Dernières commandes","أحدث الطلبات")+'</h3></div>'+(allowed("orders")?'<button data-go="orders">'+tr("Tout voir","عرض الكل")+' ↗</button>':"")+'</div>'+(orders===null?'<p class="empty">'+tr("Accès aux commandes non attribué.","لا تملك صلاحية عرض الطلبات.")+'</p>':recentOrders.length?'<div class="table-wrap"><table><thead><tr><th>'+tr("RÉF.","الرقم")+'</th><th>'+tr("CLIENT","الزبون")+'</th><th>'+tr("BOUTIQUE","المتجر")+'</th><th>'+tr("TOTAL","المجموع")+'</th><th>'+tr("ÉTAT","الحالة")+'</th><th>'+tr("DATE","التاريخ")+'</th></tr></thead><tbody>'+orderRows+'</tbody></table></div>':'<p class="empty">'+tr("Aucune commande enregistrée.","لا توجد طلبات مسجلة.")+'</p>')+'</section>'+
+ '<section class="panel exec-panel"><div class="panel-heading"><div><span class="panel-kicker">'+tr("CATALOGUE","الكتالوج")+'</span><h3>'+tr("Produits récents","أحدث المنتجات")+'</h3></div>'+(allowed("products")?'<button data-go="products">'+tr("Catalogue complet","الكتالوج الكامل")+' ↗</button>':"")+'</div>'+(productRowsData===null?'<p class="empty">'+tr("Accès aux produits non attribué.","لا تملك صلاحية عرض المنتجات.")+'</p>':recentProducts.length?'<div class="table-wrap"><table><thead><tr><th></th><th>'+tr("PRODUIT","المنتج")+'</th><th>'+tr("BOUTIQUE","المتجر")+'</th><th>'+tr("PRIX","السعر")+'</th><th>'+tr("DATE","التاريخ")+'</th></tr></thead><tbody>'+productTableRows+'</tbody></table></div>':'<p class="empty">'+tr("Aucun produit enregistré.","لا توجد منتجات مسجلة.")+'</p>')+'</section></div>'+
+ '<section class="live-teaser"><div class="live-teaser-symbol"><span>◉</span></div><div class="live-teaser-copy"><span>'+tr("EXPÉRIENCE EN DIRECT","تجربة البث المباشر")+'</span><h3>DARNA LIVE CONTROL CENTER</h3><p>'+tr("Surveillez les sessions, les spectateurs, les interactions et les alertes depuis un espace dédié.","راقب البثوث والمشاهدين والتفاعلات والتنبيهات من مركز مخصص.")+'</p></div>'+(allowed("live")?'<button data-go="live">'+tr("Ouvrir le centre LIVE","فتح مركز البث")+' <b>↗</b></button>':"")+'</section>'+
  '<div class="exec-footnote"><span>✦ DARNA MALL</span><span>'+tr("Les indicateurs reflètent les documents réellement enregistrés dans Firebase.","المؤشرات تعكس البيانات المسجلة فعلياً في Firebase.")+'</span></div>';
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>document.querySelector('#nav [data-page="'+b.dataset.go+'"]')?.click());
  $("#refreshDashboard").onclick=()=>{["clients","stores","products","orders","reports"].forEach(k=>delete cache[k]);render("dashboard")};
