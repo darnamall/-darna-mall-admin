@@ -301,6 +301,7 @@ async function renderFestivals(){
  const ref=doc(db,"adminSettings","festivals"),snap=await getDoc(ref),v=snap.exists()?snap.data():{};
  if(active!=="festivals")return;
  const items=Array.isArray(v.occasions)?v.occasions:[];
+ try{const publicRef=doc(db,"publicSettings","festivals"),publicSnap=await getDoc(publicRef);if(!publicSnap.exists()){const publicOccasions=items.map(o=>({id:String(o.id||""),name:String(o.name||""),startAt:String(o.startAt||o.start||""),endAt:String(o.endAt||o.end||""),category:String(o.category||"other"),theme:String(o.theme||"emerald"),enabled:o.enabled!==false}));await setDoc(publicRef,{autoActivate:v.autoActivate!==false,occasions:publicOccasions,updatedAt:serverTimestamp()});}}catch(error){console.warn("Public festival feed migration:",error)}
  const localValue=value=>{if(!value)return "";const d=new Date(value);if(!Number.isFinite(d.getTime()))return /^\d{4}-\d{2}-\d{2}$/.test(String(value))?String(value)+"T09:00":"";const pad=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
  const showDate=value=>{if(!value)return "—";const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString():String(value)};
  const now=Date.now();
