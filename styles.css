@@ -490,3 +490,6 @@ main>footer{padding:17px clamp(18px,3vw,42px);border-top:1px solid #e7ece7;color
 .featured-sale-review:disabled{opacity:.5}
 .featured-refund-review{margin:0;padding:10px;border-radius:8px;background:#fff4df;color:#805a1b;font-size:11px}
 .featured-sales-note{font-size:10px;line-height:1.5;color:var(--muted)}
+
+/* DARNA HQ — festival calendar controls */
+.festival-editor{max-width:920px}.festival-form-actions,.festival-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.festival-row-actions button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;color:var(--g2);font-size:11px}.festival-theme-chip{display:inline-block;padding:5px 9px;border-radius:999px;background:#edf5ef;color:#27664a;font-size:10px;font-weight:800;text-transform:capitalize}.festival-theme-gold{background:#fbf4df;color:#8a6a1d}.festival-theme-rose{background:#fff0f3;color:#a44b65}.festival-theme-sky{background:#eaf5fb;color:#34708d}.festival-row-actions .danger-button{color:#963e33;background:#fff5f3}.festival-dates input{min-width:0}
